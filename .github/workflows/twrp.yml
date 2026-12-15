@@ -198,7 +198,16 @@ jobs:
           lunch ${{ github.event.inputs.MAKEFILE_NAME }}_${{ github.event.inputs.DEVICE_NAME }}-eng
         fi
         make clean
-        mka adbd ${{ github.event.inputs.BUILD_TARGET }}image
+        set -o pipefail
+        mka adbd ${{ github.event.inputs.BUILD_TARGET }}image 2>&1 | tee ${GITHUB_WORKSPACE}/build.log
+
+    - name: Show build errors on failure
+      if: failure()
+      run: |
+        echo "==================== BUILD ERRORS SUMMARY ===================="
+        grep -E "FAILED:|error:|undefined reference|missing and no known rule" ${GITHUB_WORKSPACE}/build.log | tail -n 100 || true
+        echo "==================== LAST 80 LINES OF LOG ===================="
+        tail -n 80 ${GITHUB_WORKSPACE}/build.log || true
 
     - name: Sign vendor_boot with AVB footer
       if: github.event.inputs.BUILD_TARGET == 'vendorboot'
