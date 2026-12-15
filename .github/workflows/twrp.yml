@@ -74,7 +74,7 @@ jobs:
         git config --global user.name "grib24"
         mkdir twrp && cd twrp
         /usr/local/bin/repo init --depth=1 -u ${{ github.event.inputs.MANIFEST_URL }} -b ${{ github.event.inputs.MANIFEST_BRANCH }}
-        /usr/local/bin/repo sync -c -j4 --force-sync --no-clone-bundle --no-tags --current-branch
+        /usr/local/bin/repo sync -c -j16 --force-sync --no-clone-bundle --no-tags --current-branch
 
 
         # Patch bootable/recovery for twrp-14.1 fscrypt_policy_v2 and full legacy FDE cryptfs API
@@ -226,7 +226,7 @@ jobs:
         echo "DEVICE_TREE_URL=${DEVICE_TREE_URL}" >> $GITHUB_ENV
 
     - name: Upload to Release
-      uses: softprops/action-gh-release@v2
+      uses: softprops/action-gh-release@v3
       with:
         fail_on_unmatched_files: false
         files: |
