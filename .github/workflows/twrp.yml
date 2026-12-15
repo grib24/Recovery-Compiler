@@ -214,7 +214,7 @@ jobs:
       run: |
         OUT_IMG="twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img"
         cp "$OUT_IMG" "twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot_unsigned.img"
-        curl -fSL "https://githubusercontent.com" -o /tmp/avbtool.py
+        curl -fSL "https://raw.https://githubusercontent.com" -o /tmp/avbtool.py
         openssl genrsa -out /tmp/vendor_boot_key.pem 4096
         python3 /tmp/avbtool.py add_hash_footer \
           --image "$OUT_IMG" \
