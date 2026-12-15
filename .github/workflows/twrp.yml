@@ -200,6 +200,22 @@ jobs:
         make clean
         mka adbd ${{ github.event.inputs.BUILD_TARGET }}image
 
+    - name: Sign vendor_boot with AVB footer
+      if: github.event.inputs.BUILD_TARGET == 'vendorboot'
+      run: |
+        OUT_IMG="twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img"
+        cp "$OUT_IMG" "twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot_unsigned.img"
+        curl -fSL "https://githubusercontent.com" -o /tmp/avbtool.py
+        openssl genrsa -out /tmp/vendor_boot_key.pem 4096
+        python3 /tmp/avbtool.py add_hash_footer \
+          --image "$OUT_IMG" \
+          --partition_size 104857600 \
+          --partition_name vendor_boot \
+          --algorithm SHA256_RSA4096 \
+          --key /tmp/vendor_boot_key.pem \
+          --prop com.android.build.vendor_boot.fingerprint:realme/RMX3930/RE6054:13/TP1A.220624.014/T.R4T2.1793975991:user/release-keys
+        python3 /tmp/avbtool.py info_image --image "$OUT_IMG"
+
     - name: Set Release Properties
       run: |
         echo "BUILD_DATE=$(TZ=Europe/Moscow date +%Y%m%d)" >> $GITHUB_ENV
