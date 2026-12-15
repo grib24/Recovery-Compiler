@@ -214,38 +214,50 @@ jobs:
       run: |
         OUT_IMG="twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img"
         cp "$OUT_IMG" "twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot_unsigned.img"
-        curl -fSL "https://raw.https://githubusercontent.com" -o /tmp/avbtool.py
         openssl genrsa -out /tmp/vendor_boot_key.pem 4096
-        python3 /tmp/avbtool.py add_hash_footer \
+        python3 twrp/external/avb/avbtool.py add_hash_footer \
           --image "$OUT_IMG" \
           --partition_size 104857600 \
           --partition_name vendor_boot \
           --algorithm SHA256_RSA4096 \
           --key /tmp/vendor_boot_key.pem \
           --prop com.android.build.vendor_boot.fingerprint:realme/RMX3930/RE6054:13/TP1A.220624.014/T.R4T2.1793975991:user/release-keys
-        python3 /tmp/avbtool.py info_image --image "$OUT_IMG"
+        python3 twrp/external/avb/avbtool.py info_image --image "$OUT_IMG"
 
-    - name: Set Release Properties
-      run: |
-        echo "BUILD_DATE=$(TZ=Europe/Moscow date +%Y%m%d)" >> $GITHUB_ENV
-        DEVICE_TREE_URL="${{ github.event.inputs.DEVICE_TREE_URL }}"
-        if [[ "${DEVICE_TREE_URL}" == *.git ]]; then
-          DEVICE_TREE_URL="${DEVICE_TREE_URL%.git}"
-        fi
-        echo "DEVICE_TREE_URL=${DEVICE_TREE_URL}" >> $GITHUB_ENV
+#     - name: Set Release Properties
+#       run: |
+#         echo "BUILD_DATE=$(TZ=Europe/Moscow date +%Y%m%d)" >> $GITHUB_ENV
+#         DEVICE_TREE_URL="${{ github.event.inputs.DEVICE_TREE_URL }}"
+#         if [[ "${DEVICE_TREE_URL}" == *.git ]]; then
+#           DEVICE_TREE_URL="${DEVICE_TREE_URL%.git}"
+#         fi
+#         echo "DEVICE_TREE_URL=${DEVICE_TREE_URL}" >> $GITHUB_ENV
+#
+#     - name: Upload to Release
+#       uses: softprops/action-gh-release@v3
+#       with:
+#         fail_on_unmatched_files: false
+#         files: |
+#           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img
+#           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/bin/recovery
+#           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/lib64/libminuitwrp.so
+#         name: TWRP Recovery for ${{ github.event.inputs.DEVICE_NAME }} // ${{ env.BUILD_DATE }}
+#         tag_name: twrp-${{ github.run_id }}
+#         body: |
+#           ## TWRP Recovery Build - Unofficial
+#           Build: ${{ github.event.inputs.MANIFEST_BRANCH }}
+#           Device: [Device Tree/Branch](${{ env.DEVICE_TREE_URL }}/tree/${{ github.event.inputs.DEVICE_TREE_BRANCH }})
+#           Commit: Most recent [commit](${{ env.DEVICE_TREE_URL }}/commit/${{ env.COMMIT_ID }}) during building.
 
-    - name: Upload to Release
-      uses: softprops/action-gh-release@v3
+    - name: Upload Artifacts
+      uses: actions/upload-artifact@v5
+      if: always()
       with:
-        fail_on_unmatched_files: false
-        files: |
+        name: twrp-${{ github.event.inputs.DEVICE_NAME }}-${{ github.run_id }}
+        if-no-files-found: ignore
+        path: |
           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img
+          twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot_unsigned.img
           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/bin/recovery
           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/lib64/libminuitwrp.so
-        name: TWRP Recovery for ${{ github.event.inputs.DEVICE_NAME }} // ${{ env.BUILD_DATE }}
-        tag_name: twrp-${{ github.run_id }}
-        body: |
-          ## TWRP Recovery Build - Unofficial
-          Build: ${{ github.event.inputs.MANIFEST_BRANCH }}
-          Device: [Device Tree/Branch](${{ env.DEVICE_TREE_URL }}/tree/${{ github.event.inputs.DEVICE_TREE_BRANCH }})
-          Commit: Most recent [commit](${{ env.DEVICE_TREE_URL }}/commit/${{ env.COMMIT_ID }}) during building.
+          ${{ github.workspace }}/build.log
