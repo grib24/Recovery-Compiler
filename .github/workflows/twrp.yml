@@ -212,9 +212,7 @@ jobs:
     - name: Sign vendor_boot with AVB footer
       if: github.event.inputs.BUILD_TARGET == 'vendorboot'
       run: |
-        OUT_IMG="twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img
-          twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/bin/recovery
-          twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/lib64/libminuitwrp.so"
+        OUT_IMG="twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img"
         cp "$OUT_IMG" "twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot_unsigned.img"
         curl -fSL "https://githubusercontent.com" -o /tmp/avbtool.py
         openssl genrsa -out /tmp/vendor_boot_key.pem 4096
@@ -242,6 +240,8 @@ jobs:
         fail_on_unmatched_files: false
         files: |
           twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/vendor_boot.img
+          twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/bin/recovery
+          twrp/out/target/product/${{ github.event.inputs.DEVICE_NAME }}/recovery/root/system/lib64/libminuitwrp.so
         name: TWRP Recovery for ${{ github.event.inputs.DEVICE_NAME }} // ${{ env.BUILD_DATE }}
         tag_name: twrp-${{ github.run_id }}
         body: |
