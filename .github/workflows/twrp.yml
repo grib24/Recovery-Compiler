@@ -190,6 +190,7 @@ jobs:
         cd ${{ github.event.inputs.DEVICE_PATH }}
         echo "COMMIT_ID=$(git rev-parse HEAD)" >> $GITHUB_ENV
         cd ${GITHUB_WORKSPACE}/twrp
+        sed -i 's/onrestart reboot/oneshot/g' bootable/recovery/etc/init.rc
         source build/envsetup.sh
         export ALLOW_MISSING_DEPENDENCIES=true
         if [[ "${{ github.event.inputs.MANIFEST_BRANCH }}" == "twrp-14.1" ]]; then
