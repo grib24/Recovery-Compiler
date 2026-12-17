@@ -250,7 +250,7 @@ jobs:
 #           Commit: Most recent [commit](${{ env.DEVICE_TREE_URL }}/commit/${{ env.COMMIT_ID }}) during building.
 
     - name: Upload Artifacts
-      uses: actions/upload-artifact@v5
+      uses: actions/upload-artifact@
       if: always()
       with:
         name: twrp-${{ github.event.inputs.DEVICE_NAME }}-${{ github.run_id }}
