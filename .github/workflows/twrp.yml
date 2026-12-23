@@ -175,13 +175,35 @@ jobs:
         #pragma clang diagnostic pop
         #endif
         """
-        for mk_file in glob.glob("bootable/recovery/**/Android.mk", recursive=True):
+        for mk_file in glob.glob("bootable/recovery/**/Android.*", recursive=True) + glob.glob("system/vold/**/Android.*", recursive=True):
             with open(mk_file, "r", errors="ignore") as f:
                 mtxt = f.read()
-            if "android.security.maintenance-ndk_platform" in mtxt:
-                mtxt = mtxt.replace("android.security.maintenance-ndk_platform", "android.security.maintenance-ndk")
+            orig = mtxt
+            mtxt = mtxt.replace("android.security.maintenance-ndk_platform", "android.security.maintenance-ndk")
+            mtxt = mtxt.replace("android.system.keystore2-V1-ndk_platform", "android.system.keystore2-V4-ndk")
+            mtxt = mtxt.replace("android.system.keystore2-V1-ndk", "android.system.keystore2-V4-ndk")
+            if mtxt != orig:
                 with open(mk_file, "w") as f:
                     f.write(mtxt)
+
+        dec_cpp = "system/vold/Decrypt.cpp"
+        if os.path.exists(dec_cpp):
+            with open(dec_cpp, "r", errors="ignore") as f:
+                dtxt = f.read()
+            dtxt = dtxt.replace(
+                'AServiceManager_checkService("android.system.keystore2.IKeystoreService/default")',
+                'AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")'
+            )
+            dtxt = dtxt.replace(
+                'auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);',
+                'if (!keystore) { printf("keystore service is null\n"); return disk_decryption_secret_key; } auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);'
+            )
+            dtxt = dtxt.replace(
+                'auto begin_rc = keyResponse.iSecurityLevel->createOperation(',
+                'if (!keyResponse.iSecurityLevel) { printf("iSecurityLevel is null\n"); return disk_decryption_secret_key; } auto begin_rc = keyResponse.iSecurityLevel->createOperation('
+            )
+            with open(dec_cpp, "w") as f:
+                f.write(dtxt)
 
         for cpp in glob.glob("bootable/recovery/**/*.cpp", recursive=True):
             with open(cpp, "r", errors="ignore") as f:
