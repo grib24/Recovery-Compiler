@@ -229,15 +229,17 @@ jobs:
                 }
             }
             if (ff_fd >= 0) {
+                static int ff_effect_id = -1;
                 struct ff_effect effect;
                 memset(&effect, 0, sizeof(effect));
                 effect.type = FF_RUMBLE;
-                effect.id = -1;
+                effect.id = ff_effect_id;
                 effect.u.rumble.strong_magnitude = 0x8000;
                 effect.u.rumble.weak_magnitude = 0x8000;
                 effect.replay.length = (uint16_t)timeout_ms;
                 effect.replay.delay = 0;
                 if (ioctl(ff_fd, EVIOCSFF, &effect) >= 0) {
+                    ff_effect_id = effect.id;
                     struct input_event play;
                     memset(&play, 0, sizeof(play));
                     play.type = EV_FF;
