@@ -205,6 +205,54 @@ jobs:
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
 
+        ev_cpp = "bootable/recovery/minuitwrp/events.cpp"
+        if os.path.exists(ev_cpp):
+            with open(ev_cpp, "r", errors="ignore") as f:
+                etxt = f.read()
+            target = '    if (std::ifstream(LEDS_HAPTICS_ACTIVATE_FILE).good()) {'
+            sc27xx_ff = """    static int ff_fd = -2;
+    if (ff_fd == -2) {
+        ff_fd = -1;
+        for (int i = 0; i < 16; i++) {
+            char sys_name[64], dev_path[32], name_buf[64] = {0};
+            snprintf(sys_name, sizeof(sys_name), "/sys/class/input/event%d/device/name", i);
+            int nfd = open(sys_name, O_RDONLY);
+            if (nfd >= 0) {
+                read(nfd, name_buf, sizeof(name_buf) - 1);
+                close(nfd);
+                if (strstr(name_buf, "vibrator") != nullptr) {
+                    snprintf(dev_path, sizeof(dev_path), "/dev/input/event%d", i);
+                    ff_fd = open(dev_path, O_RDWR);
+                    break;
+                }
+            }
+        }
+    }
+    if (ff_fd >= 0) {
+        struct ff_effect effect;
+        memset(&effect, 0, sizeof(effect));
+        effect.type = FF_RUMBLE;
+        effect.id = -1;
+        effect.u.rumble.strong_magnitude = 0x8000;
+        effect.u.rumble.weak_magnitude = 0x8000;
+        effect.replay.length = (uint16_t)timeout_ms;
+        effect.replay.delay = 0;
+        if (ioctl(ff_fd, EVIOCSFF, &effect) >= 0) {
+            struct input_event play;
+            memset(&play, 0, sizeof(play));
+            play.type = EV_FF;
+            play.code = effect.id;
+            play.value = 1;
+            write(ff_fd, &play, sizeof(play));
+            return 0;
+        }
+    }
+""" + target
+            assert target in etxt, "events.cpp target not found"
+            etxt = etxt.replace(target, sc27xx_ff, 1)
+            with open(ev_cpp, "w") as f:
+                f.write(etxt)
+
         meta_cpp = "system/vold/MetadataCrypt.cpp"
         if os.path.exists(meta_cpp):
             with open(meta_cpp, "r", errors="ignore") as f:
