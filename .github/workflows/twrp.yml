@@ -208,7 +208,23 @@ jobs:
             )
             dtxt = dtxt.replace(
                 'auto binder_result = service->addAuthToken(authToken);',
-                'if (service == NULL) { return; } auto binder_result = service->addAuthToken(authToken);'
+                'if (service == NULL) { '
+                'AIBinder* _ab = AServiceManager_checkService("android.security.authorization"); '
+                'if (_ab != nullptr) { '
+                'AParcel* _in = nullptr; AParcel* _out = nullptr; '
+                'if (AIBinder_prepareTransaction(_ab, &_in) == STATUS_OK && _in != nullptr) { '
+                'AParcel_markSensitive(_in); '
+                'AParcel_writeInt32(_in, 1); '
+                'authToken.writeToParcel(_in); '
+                'binder_status_t _st = AIBinder_transact(_ab, FIRST_CALL_TRANSACTION + 0, &_in, &_out, 0); '
+                'printf("Direct addAuthToken transact status=%d\n", _st); '
+                'if (_out != nullptr) { AParcel_delete(_out); } '
+                '} '
+                'AIBinder_decStrong(_ab); '
+                '} '
+                'return; '
+                '} '
+                'auto binder_result = service->addAuthToken(authToken);'
             )
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
