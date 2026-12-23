@@ -202,6 +202,14 @@ jobs:
                 'auto begin_rc = keyResponse.iSecurityLevel->createOperation(',
                 'if (!keyResponse.iSecurityLevel) { printf("iSecurityLevel is null"); return disk_decryption_secret_key; } auto begin_rc = keyResponse.iSecurityLevel->createOperation('
             )
+            dtxt = dtxt.replace(
+                'AServiceManager_getService("android.security.authorization")',
+                'AServiceManager_checkService("android.security.authorization")'
+            )
+            dtxt = dtxt.replace(
+                'auto binder_result = service->addAuthToken(authToken);',
+                'if (service == NULL) { return Free_Return(retval, weaver_key, &pwd); } auto binder_result = service->addAuthToken(authToken);'
+            )
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
 
