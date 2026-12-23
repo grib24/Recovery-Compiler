@@ -128,8 +128,7 @@ jobs:
         const char* NetlinkEvent::findParam(const char*) { return nullptr; }
         namespace android { namespace hal { class BootControlClient { public: static void* WaitForService(); }; void* BootControlClient::WaitForService() { return nullptr; } } }
         namespace ndk { class SpAIBinder; }
-        namespace aidl { namespace android { namespace security { namespace maintenance { class IKeystoreMaintenance { public: static void* fromBinder(const ndk::SpAIBinder&); }; void* IKeystoreMaintenance::fromBinder(const ndk::SpAIBinder&) { return nullptr; } } } } }
-        """
+                """
         with open("bootable/recovery/libtar/twrp_compat_stubs.cpp", "w") as f:
             f.write(stub_cpp)
 
@@ -176,6 +175,14 @@ jobs:
         #pragma clang diagnostic pop
         #endif
         """
+        for mk_file in glob.glob("bootable/recovery/**/Android.mk", recursive=True):
+            with open(mk_file, "r", errors="ignore") as f:
+                mtxt = f.read()
+            if "android.security.authorization-ndk" in mtxt and "android.security.maintenance-ndk" not in mtxt:
+                mtxt = mtxt.replace("android.security.authorization-ndk", "android.security.authorization-ndk android.security.maintenance-ndk")
+                with open(mk_file, "w") as f:
+                    f.write(mtxt)
+
         for cpp in glob.glob("bootable/recovery/**/*.cpp", recursive=True):
             with open(cpp, "r", errors="ignore") as f:
                 c = f.read()
