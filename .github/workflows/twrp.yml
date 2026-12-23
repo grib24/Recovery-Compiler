@@ -190,10 +190,17 @@ jobs:
         if os.path.exists(auth_bp):
             with open(auth_bp, "r", errors="ignore") as f:
                 abp = f.read()
-            abp = abp.replace('name: "android.security.authorization",\n    stability: "vintf",', 'name: "android.security.authorization",')
-            abp = abp.replace('name: "android.security.authorization",\r\n    stability: "vintf",', 'name: "android.security.authorization",')
+            abp_new, n_subs = re.subn(
+                r'(name:\s*"android\.security\.authorization"[^}]*?)\n\s*stability:\s*"vintf",',
+                r'\1',
+                abp,
+                count=1,
+                flags=re.DOTALL
+            )
+            print(f"Patched android.security.authorization stability: n_subs={n_subs}")
+            assert n_subs == 1, "Failed to strip stability: vintf from android.security.authorization!"
             with open(auth_bp, "w") as f:
-                f.write(abp)
+                f.write(abp_new)
 
         dec_cpp = "system/vold/Decrypt.cpp"
         if os.path.exists(dec_cpp):
