@@ -217,7 +217,7 @@ jobs:
                 'AParcel_writeInt32(_in, 1); '
                 'authToken.writeToParcel(_in); '
                 'binder_status_t _st = AIBinder_transact(_ab, FIRST_CALL_TRANSACTION + 0, &_in, &_out, 0); '
-                'printf("Direct addAuthToken transact status=%d\n", _st); '
+                'printf("Direct addAuthToken transact status=%d\\n", _st); '
                 'if (_out != nullptr) { AParcel_delete(_out); } '
                 '} '
                 'AIBinder_decStrong(_ab); '
