@@ -196,11 +196,11 @@ jobs:
             )
             dtxt = dtxt.replace(
                 'auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);',
-                'if (!keystore) { printf("keystore service is null\n"); return disk_decryption_secret_key; } auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);'
+                'if (!keystore) { printf("keystore service is null"); return disk_decryption_secret_key; } auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);'
             )
             dtxt = dtxt.replace(
                 'auto begin_rc = keyResponse.iSecurityLevel->createOperation(',
-                'if (!keyResponse.iSecurityLevel) { printf("iSecurityLevel is null\n"); return disk_decryption_secret_key; } auto begin_rc = keyResponse.iSecurityLevel->createOperation('
+                'if (!keyResponse.iSecurityLevel) { printf("iSecurityLevel is null"); return disk_decryption_secret_key; } auto begin_rc = keyResponse.iSecurityLevel->createOperation('
             )
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
