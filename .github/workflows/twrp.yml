@@ -205,6 +205,17 @@ jobs:
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
 
+        meta_cpp = "system/vold/MetadataCrypt.cpp"
+        if os.path.exists(meta_cpp):
+            with open(meta_cpp, "r", errors="ignore") as f:
+                mctxt = f.read()
+            mctxt = mctxt.replace(
+                'if (!zoned_device.empty()) {',
+                'if (!zoned_device.empty() && zoned_device != "/etc/additional.fstab" && android::base::StartsWith(zoned_device, "/dev/")) {'
+            )
+            with open(meta_cpp, "w") as f:
+                f.write(mctxt)
+
         for cpp in glob.glob("bootable/recovery/**/*.cpp", recursive=True):
             with open(cpp, "r", errors="ignore") as f:
                 c = f.read()
