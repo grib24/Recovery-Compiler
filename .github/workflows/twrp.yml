@@ -178,8 +178,8 @@ jobs:
         for mk_file in glob.glob("bootable/recovery/**/Android.mk", recursive=True):
             with open(mk_file, "r", errors="ignore") as f:
                 mtxt = f.read()
-            if "android.security.authorization-ndk" in mtxt and "android.security.maintenance-ndk" not in mtxt:
-                mtxt = mtxt.replace("android.security.authorization-ndk", "android.security.authorization-ndk android.security.maintenance-ndk")
+            if "android.security.maintenance-ndk_platform" in mtxt:
+                mtxt = mtxt.replace("android.security.maintenance-ndk_platform", "android.security.maintenance-ndk")
                 with open(mk_file, "w") as f:
                     f.write(mtxt)
 
