@@ -186,6 +186,15 @@ jobs:
                 with open(mk_file, "w") as f:
                     f.write(mtxt)
 
+        auth_bp = "system/security/keystore2/aidl/Android.bp"
+        if os.path.exists(auth_bp):
+            with open(auth_bp, "r", errors="ignore") as f:
+                abp = f.read()
+            abp = abp.replace('name: "android.security.authorization",\n    stability: "vintf",', 'name: "android.security.authorization",')
+            abp = abp.replace('name: "android.security.authorization",\r\n    stability: "vintf",', 'name: "android.security.authorization",')
+            with open(auth_bp, "w") as f:
+                f.write(abp)
+
         dec_cpp = "system/vold/Decrypt.cpp"
         if os.path.exists(dec_cpp):
             with open(dec_cpp, "r", errors="ignore") as f:
