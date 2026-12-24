@@ -254,7 +254,7 @@ jobs:
             return nullptr;
         }
         """
-            dtxt = re.sub(r'(namespace\s+android\s*\{)', helper + r'\n\1', dtxt, count=1)
+            dtxt = dtxt.replace("namespace android {", helper + "\nnamespace android {", 1)
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
 
