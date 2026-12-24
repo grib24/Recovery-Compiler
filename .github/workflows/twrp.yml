@@ -192,41 +192,62 @@ jobs:
         if os.path.exists(dec_cpp):
             with open(dec_cpp, "r", errors="ignore") as f:
                 dtxt = f.read()
+            if "<dlfcn.h>" not in dtxt:
+                dtxt = "#include <dlfcn.h>\n#include <aidl/android/system/keystore2/IKeystoreService.h>\n#include <aidl/android/security/authorization/IKeystoreAuthorization.h>\n" + dtxt
+            helper = """
+namespace {
+using KsFromBinderFn = std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> (*)(const ndk::SpAIBinder&);
+using AuthFromBinderFn = std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> (*)(const ndk::SpAIBinder&);
+
+std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> a16KeystoreFromBinder(const ndk::SpAIBinder& binder) {
+    static KsFromBinderFn fn = nullptr;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        dlopen("/a16_crypto/lib64/libbinder.so", RTLD_NOW | RTLD_GLOBAL);
+        dlopen("/a16_crypto/lib64/libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        dlopen("/a16_crypto/lib64/android.hardware.security.keymint-V4-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        void* h = dlopen("/a16_crypto/lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        if (!h) printf("a16KeystoreFromBinder dlerror=%s\n", dlerror());
+        if (h) {
+            fn = reinterpret_cast<KsFromBinderFn>(dlsym(h, "_ZN4aidl7android6system9keystore216IKeystoreService10fromBinderERKN3ndk10SpAIBinderE"));
+        }
+        printf("a16KeystoreFromBinder dlopen=%p fn=%p\n", h, (void*)fn);
+    }
+    if (fn) return fn(binder);
+    return aidl::android::system::keystore2::IKeystoreService::fromBinder(binder);
+}
+
+std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> a16AuthFromBinder(const ndk::SpAIBinder& binder) {
+    static AuthFromBinderFn fn = nullptr;
+    static bool tried = false;
+    if (!tried) {
+        tried = true;
+        dlopen("/a16_crypto/lib64/libbinder.so", RTLD_NOW | RTLD_GLOBAL);
+        dlopen("/a16_crypto/lib64/libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        dlopen("/a16_crypto/lib64/android.hardware.security.keymint-V4-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        void* h = dlopen("/a16_crypto/lib64/android.security.authorization-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        if (!h) printf("a16AuthFromBinder dlerror=%s\n", dlerror());
+        if (h) {
+            fn = reinterpret_cast<AuthFromBinderFn>(dlsym(h, "_ZN4aidl7android8security13authorization22IKeystoreAuthorization10fromBinderERKN3ndk10SpAIBinderE"));
+        }
+        printf("a16AuthFromBinder dlopen=%p fn=%p\n", h, (void*)fn);
+    }
+    if (fn) return fn(binder);
+    return aidl::android::security::authorization::IKeystoreAuthorization::fromBinder(binder);
+}
+}
+"""
+            dtxt = re.sub(r'(namespace\s+android\s*\{)', helper + r'\n\1', dtxt, count=1)
+            dtxt = dtxt.replace('IKeystoreService::fromBinder(', 'a16KeystoreFromBinder(')
+            dtxt = dtxt.replace('IKeystoreAuthorization::fromBinder(', 'a16AuthFromBinder(')
             dtxt = dtxt.replace(
                 'AServiceManager_checkService("android.system.keystore2.IKeystoreService/default")',
                 'AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")'
             )
             dtxt = dtxt.replace(
-                'auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);',
-                'if (!keystore) { printf("keystore service is null"); return disk_decryption_secret_key; } auto rc = keystore->getKeyEntry(keyDescriptor(keystore_alias), &keyEntryResponse);'
-            )
-            dtxt = dtxt.replace(
-                'auto begin_rc = keyResponse.iSecurityLevel->createOperation(',
-                'if (!keyResponse.iSecurityLevel) { printf("iSecurityLevel is null"); return disk_decryption_secret_key; } auto begin_rc = keyResponse.iSecurityLevel->createOperation('
-            )
-            dtxt = dtxt.replace(
                 'AServiceManager_getService("android.security.authorization")',
                 'AServiceManager_checkService("android.security.authorization")'
-            )
-            dtxt = dtxt.replace(
-                'auto binder_result = service->addAuthToken(authToken);',
-                'if (service == NULL) { '
-                'AIBinder* _ab = AServiceManager_checkService("android.security.authorization"); '
-                'if (_ab != nullptr) { '
-                'AParcel* _in = nullptr; AParcel* _out = nullptr; '
-                'if (AIBinder_prepareTransaction(_ab, &_in) == STATUS_OK && _in != nullptr) { '
-                'AParcel_markSensitive(_in); '
-                'AParcel_writeInt32(_in, 1); '
-                'authToken.writeToParcel(_in); '
-                'binder_status_t _st = AIBinder_transact(_ab, FIRST_CALL_TRANSACTION + 0, &_in, &_out, 0); '
-                'printf("Direct addAuthToken transact status=%d\\n", _st); '
-                'if (_out != nullptr) { AParcel_delete(_out); } '
-                '} '
-                'AIBinder_decStrong(_ab); '
-                '} '
-                'return; '
-                '} '
-                'auto binder_result = service->addAuthToken(authToken);'
             )
             with open(dec_cpp, "w") as f:
                 f.write(dtxt)
