@@ -192,8 +192,8 @@ jobs:
         if os.path.exists(dec_cpp):
             with open(dec_cpp, "r", errors="ignore") as f:
                 dtxt = f.read()
-            dtxt = dtxt.replace('IKeystoreService::fromBinder(', 'a16KeystoreFromBinder(')
-            dtxt = dtxt.replace('IKeystoreAuthorization::fromBinder(', 'a16AuthFromBinder(')
+            dtxt = dtxt.replace('ks2::IKeystoreService::fromBinder(', 'a16KeystoreFromBinder(')
+            dtxt = dtxt.replace('aidl::android::security::authorization::IKeystoreAuthorization::fromBinder(', 'a16AuthFromBinder(')
             dtxt = dtxt.replace(
                 'AServiceManager_checkService("android.system.keystore2.IKeystoreService/default")',
                 'AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")'
