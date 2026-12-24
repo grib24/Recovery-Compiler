@@ -180,6 +180,8 @@ jobs:
                 mtxt = f.read()
             orig = mtxt
             mtxt = mtxt.replace("android.security.maintenance-ndk_platform", "android.security.maintenance-ndk")
+            mtxt = mtxt.replace("android.security.authorization-ndk_platform", "android.security.authorization-ndk android.hardware.security.keymint-V3-ndk")
+            mtxt = mtxt.replace("android.security.apc-ndk_platform", "android.security.apc-ndk")
             mtxt = mtxt.replace("android.system.keystore2-V1-ndk_platform", "android.system.keystore2-V4-ndk")
             mtxt = mtxt.replace("android.system.keystore2-V1-ndk", "android.system.keystore2-V4-ndk")
             if mtxt != orig:
