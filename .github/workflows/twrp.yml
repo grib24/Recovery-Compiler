@@ -195,14 +195,14 @@ jobs:
             if "<dlfcn.h>" not in dtxt:
                 dtxt = "#include <dlfcn.h>\n#include <aidl/android/system/keystore2/IKeystoreService.h>\n#include <aidl/android/security/authorization/IKeystoreAuthorization.h>\n" + dtxt
             helper = """
-namespace {
-using KsFromBinderFn = std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> (*)(const ndk::SpAIBinder&);
-using AuthFromBinderFn = std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> (*)(const ndk::SpAIBinder&);
+        namespace {
+        using KsFromBinderFn = std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> (*)(const ndk::SpAIBinder&);
+        using AuthFromBinderFn = std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> (*)(const ndk::SpAIBinder&);
 
-std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> a16KeystoreFromBinder(const ndk::SpAIBinder& binder) {
-    static KsFromBinderFn fn = nullptr;
-    static bool tried = false;
-    if (!tried) {
+        std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> a16KeystoreFromBinder(const ndk::SpAIBinder& binder) {
+            static KsFromBinderFn fn = nullptr;
+            static bool tried = false;
+            if (!tried) {
         tried = true;
         dlopen("/a16_crypto/lib64/libbinder.so", RTLD_NOW | RTLD_GLOBAL);
         dlopen("/a16_crypto/lib64/libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
@@ -213,15 +213,15 @@ std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> a16KeystoreF
             fn = reinterpret_cast<KsFromBinderFn>(dlsym(h, "_ZN4aidl7android6system9keystore216IKeystoreService10fromBinderERKN3ndk10SpAIBinderE"));
         }
         printf("a16KeystoreFromBinder dlopen=%p fn=%p\n", h, (void*)fn);
-    }
-    if (fn) return fn(binder);
-    return aidl::android::system::keystore2::IKeystoreService::fromBinder(binder);
-}
+            }
+            if (fn) return fn(binder);
+            return aidl::android::system::keystore2::IKeystoreService::fromBinder(binder);
+        }
 
-std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> a16AuthFromBinder(const ndk::SpAIBinder& binder) {
-    static AuthFromBinderFn fn = nullptr;
-    static bool tried = false;
-    if (!tried) {
+        std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> a16AuthFromBinder(const ndk::SpAIBinder& binder) {
+            static AuthFromBinderFn fn = nullptr;
+            static bool tried = false;
+            if (!tried) {
         tried = true;
         dlopen("/a16_crypto/lib64/libbinder.so", RTLD_NOW | RTLD_GLOBAL);
         dlopen("/a16_crypto/lib64/libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
@@ -232,12 +232,12 @@ std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> 
             fn = reinterpret_cast<AuthFromBinderFn>(dlsym(h, "_ZN4aidl7android8security13authorization22IKeystoreAuthorization10fromBinderERKN3ndk10SpAIBinderE"));
         }
         printf("a16AuthFromBinder dlopen=%p fn=%p\n", h, (void*)fn);
-    }
-    if (fn) return fn(binder);
-    return aidl::android::security::authorization::IKeystoreAuthorization::fromBinder(binder);
-}
-}
-"""
+            }
+            if (fn) return fn(binder);
+            return aidl::android::security::authorization::IKeystoreAuthorization::fromBinder(binder);
+        }
+        }
+        """
             dtxt = re.sub(r'(namespace\s+android\s*\{)', helper + r'\n\1', dtxt, count=1)
             dtxt = dtxt.replace('IKeystoreService::fromBinder(', 'a16KeystoreFromBinder(')
             dtxt = dtxt.replace('IKeystoreAuthorization::fromBinder(', 'a16AuthFromBinder(')
