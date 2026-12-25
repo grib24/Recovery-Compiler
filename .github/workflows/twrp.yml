@@ -188,36 +188,69 @@ jobs:
                 with open(mk_file, "w") as f:
                     f.write(mtxt)
 
-        dec_cpp = "system/vold/Decrypt.cpp"
-        if os.path.exists(dec_cpp):
-            with open(dec_cpp, "r", errors="ignore") as f:
-                dtxt = f.read()
-            dtxt = dtxt.replace('ks2::IKeystoreService::fromBinder(', 'a16KeystoreFromBinder(')
-            dtxt = dtxt.replace('aidl::android::security::authorization::IKeystoreAuthorization::fromBinder(', 'a16AuthFromBinder(')
-            dtxt = dtxt.replace(
-                'AServiceManager_checkService("android.system.keystore2.IKeystoreService/default")',
-                'AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")'
-            )
-            dtxt = dtxt.replace(
-                'AServiceManager_getService("android.security.authorization")',
-                'AServiceManager_checkService("android.security.authorization")'
-            )
-            helper = r"""
+        for vold_cpp in ["system/vold/Decrypt.cpp", "system/vold/Keystore.cpp"]:
+            if os.path.exists(vold_cpp):
+                with open(vold_cpp, "r", errors="ignore") as f:
+                    dtxt = f.read()
+                dtxt = re.sub(
+                    r'(?:aidl::android::system::keystore2::|ks2::)?IKeystoreService::fromBinder\(',
+                    'a16KeystoreFromBinder(',
+                    dtxt
+                )
+                dtxt = re.sub(
+                    r'(?:aidl::android::system::keystore2::|ks2::)?IKeystoreSecurityLevel::fromBinder\(',
+                    'a16SecLevelFromBinder(',
+                    dtxt
+                )
+                dtxt = re.sub(
+                    r'(?:aidl::android::security::authorization::)?IKeystoreAuthorization::fromBinder\(',
+                    'a16AuthFromBinder(',
+                    dtxt
+                )
+                dtxt = dtxt.replace(
+                    'AServiceManager_checkService("android.system.keystore2.IKeystoreService/default")',
+                    'AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")'
+                )
+                dtxt = dtxt.replace(
+                    'AServiceManager_getService("android.system.keystore2.IKeystoreService/default")',
+                    'AServiceManager_waitForService("android.system.keystore2.IKeystoreService/default")'
+                )
+                dtxt = dtxt.replace(
+                    'AServiceManager_getService("android.security.authorization")',
+                    'AServiceManager_checkService("android.security.authorization")'
+                )
+                helper = r"""
         #include <dlfcn.h>
         #include <aidl/android/system/keystore2/IKeystoreService.h>
+        #include <aidl/android/system/keystore2/IKeystoreSecurityLevel.h>
         #include <aidl/android/security/authorization/IKeystoreAuthorization.h>
 
         using KsFromBinderFn = std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> (*)(const ndk::SpAIBinder&);
+        using SecLvlFromBinderFn = std::shared_ptr<aidl::android::system::keystore2::IKeystoreSecurityLevel> (*)(const ndk::SpAIBinder&);
         using AuthFromBinderFn = std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> (*)(const ndk::SpAIBinder&);
+
+        static void loadA16BaseLibs() {
+            static bool loaded = false;
+            if (loaded) return;
+            loaded = true;
+            const char* libs[] = {
+        "/a16_crypto/lib64/libbinder.so",
+        "/a16_crypto/lib64/libbinder_ndk.so",
+        "/a16_crypto/lib64/android.hardware.security.secureclock-V1-ndk.so",
+        "/a16_crypto/lib64/android.hardware.security.keymint-V4-ndk.so"
+            };
+            for (const char* l : libs) {
+        void* h = dlopen(l, RTLD_NOW | RTLD_GLOBAL);
+        if (!h) printf("loadA16BaseLibs failed %s: %s\n", l, dlerror());
+            }
+        }
 
         static std::shared_ptr<aidl::android::system::keystore2::IKeystoreService> a16KeystoreFromBinder(const ndk::SpAIBinder& binder) {
             static KsFromBinderFn fn = nullptr;
             static bool tried = false;
             if (!tried) {
         tried = true;
-        dlopen("/a16_crypto/lib64/libbinder.so", RTLD_NOW | RTLD_GLOBAL);
-        dlopen("/a16_crypto/lib64/libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
-        dlopen("/a16_crypto/lib64/android.hardware.security.keymint-V4-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        loadA16BaseLibs();
         void* h = dlopen("/a16_crypto/lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
         if (!h) printf("a16KeystoreFromBinder dlerror=%s\n", dlerror());
         if (h) {
@@ -232,14 +265,31 @@ jobs:
             return nullptr;
         }
 
+        static std::shared_ptr<aidl::android::system::keystore2::IKeystoreSecurityLevel> a16SecLevelFromBinder(const ndk::SpAIBinder& binder) {
+            static SecLvlFromBinderFn fn = nullptr;
+            static bool tried = false;
+            if (!tried) {
+        tried = true;
+        loadA16BaseLibs();
+        void* h = dlopen("/a16_crypto/lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        if (h) {
+            fn = reinterpret_cast<SecLvlFromBinderFn>(dlsym(h, "_ZN4aidl7android6system9keystore222IKeystoreSecurityLevel10fromBinderERKN3ndk10SpAIBinderE"));
+        }
+        if (!fn) {
+            fn = reinterpret_cast<SecLvlFromBinderFn>(dlsym(RTLD_DEFAULT, "_ZN4aidl7android6system9keystore222IKeystoreSecurityLevel10fromBinderERKN3ndk10SpAIBinderE"));
+        }
+        printf("a16SecLevelFromBinder dlopen=%p fn=%p\n", h, (void*)fn);
+            }
+            if (fn) return fn(binder);
+            return nullptr;
+        }
+
         static std::shared_ptr<aidl::android::security::authorization::IKeystoreAuthorization> a16AuthFromBinder(const ndk::SpAIBinder& binder) {
             static AuthFromBinderFn fn = nullptr;
             static bool tried = false;
             if (!tried) {
         tried = true;
-        dlopen("/a16_crypto/lib64/libbinder.so", RTLD_NOW | RTLD_GLOBAL);
-        dlopen("/a16_crypto/lib64/libbinder_ndk.so", RTLD_NOW | RTLD_GLOBAL);
-        dlopen("/a16_crypto/lib64/android.hardware.security.keymint-V4-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        loadA16BaseLibs();
         void* h = dlopen("/a16_crypto/lib64/android.security.authorization-ndk.so", RTLD_NOW | RTLD_GLOBAL);
         if (!h) printf("a16AuthFromBinder dlerror=%s\n", dlerror());
         if (h) {
@@ -254,9 +304,11 @@ jobs:
             return nullptr;
         }
         """
-            dtxt = dtxt.replace("namespace android {", helper + "\nnamespace android {", 1)
-            with open(dec_cpp, "w") as f:
-                f.write(dtxt)
+                dtxt = dtxt.replace('service->addAuthToken(', 'if (service) service->addAuthToken(')
+                if "a16KeystoreFromBinder" not in dtxt and "namespace android {" in dtxt:
+                    dtxt = dtxt.replace("namespace android {", helper + "\nnamespace android {", 1)
+                with open(vold_cpp, "w") as f:
+                    f.write(dtxt)
 
         ev_cpp = "bootable/recovery/minuitwrp/events.cpp"
         if os.path.exists(ev_cpp):
