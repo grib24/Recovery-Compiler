@@ -234,6 +234,11 @@ jobs:
             if (loaded) return;
             loaded = true;
             const char* libs[] = {
+        "/a16_crypto/lib64/libc++.so",
+        "/a16_crypto/lib64/liblog.so",
+        "/a16_crypto/lib64/libbase.so",
+        "/a16_crypto/lib64/libcutils.so",
+        "/a16_crypto/lib64/libutils.so",
         "/a16_crypto/lib64/libbinder.so",
         "/a16_crypto/lib64/libbinder_ndk.so",
         "/a16_crypto/lib64/android.hardware.security.secureclock-V1-ndk.so",
