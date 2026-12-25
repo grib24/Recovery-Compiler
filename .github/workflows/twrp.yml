@@ -304,8 +304,8 @@ jobs:
             return nullptr;
         }
         """
-                dtxt = dtxt.replace('service->addAuthToken(', 'if (service) service->addAuthToken(')
-                if "a16KeystoreFromBinder" not in dtxt and "namespace android {" in dtxt:
+                dtxt = re.sub(r'(\s*)(auto\s+binder_result\s*=\s*service->addAuthToken\()', r'\1if (!service) return false;\1\2', dtxt)
+                if "loadA16BaseLibs" not in dtxt and "namespace android {" in dtxt:
                     dtxt = dtxt.replace("namespace android {", helper + "\nnamespace android {", 1)
                 with open(vold_cpp, "w") as f:
                     f.write(dtxt)
