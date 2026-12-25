@@ -234,15 +234,15 @@ jobs:
             if (loaded) return;
             loaded = true;
             const char* libs[] = {
-        "/a16_crypto/lib64/libc++.so",
-        "/a16_crypto/lib64/liblog.so",
-        "/a16_crypto/lib64/libbase.so",
-        "/a16_crypto/lib64/libcutils.so",
-        "/a16_crypto/lib64/libutils.so",
-        "/a16_crypto/lib64/libbinder.so",
-        "/a16_crypto/lib64/libbinder_ndk.so",
-        "/a16_crypto/lib64/android.hardware.security.secureclock-V1-ndk.so",
-        "/a16_crypto/lib64/android.hardware.security.keymint-V4-ndk.so"
+        "/a16_crypto/dlopen_lib64/liba6+.so",
+        "/a16_crypto/dlopen_lib64/liba6l.so",
+        "/a16_crypto/dlopen_lib64/liba16b.so",
+        "/a16_crypto/dlopen_lib64/liba16cut.so",
+        "/a16_crypto/dlopen_lib64/liba16ut.so",
+        "/a16_crypto/dlopen_lib64/liba16bin.so",
+        "/a16_crypto/dlopen_lib64/liba16bdr_ndk.so",
+        "/a16_crypto/dlopen_lib64/android.hardware.security.secureclock-V1-ndk.so",
+        "/a16_crypto/dlopen_lib64/android.hardware.security.keymint-V4-ndk.so"
             };
             for (const char* l : libs) {
         void* h = dlopen(l, RTLD_NOW | RTLD_GLOBAL);
@@ -256,7 +256,7 @@ jobs:
             if (!tried) {
         tried = true;
         loadA16BaseLibs();
-        void* h = dlopen("/a16_crypto/lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        void* h = dlopen("/a16_crypto/dlopen_lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
         if (!h) printf("a16KeystoreFromBinder dlerror=%s\n", dlerror());
         if (h) {
             fn = reinterpret_cast<KsFromBinderFn>(dlsym(h, "_ZN4aidl7android6system9keystore216IKeystoreService10fromBinderERKN3ndk10SpAIBinderE"));
@@ -276,7 +276,7 @@ jobs:
             if (!tried) {
         tried = true;
         loadA16BaseLibs();
-        void* h = dlopen("/a16_crypto/lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        void* h = dlopen("/a16_crypto/dlopen_lib64/android.system.keystore2-V5-ndk.so", RTLD_NOW | RTLD_GLOBAL);
         if (h) {
             fn = reinterpret_cast<SecLvlFromBinderFn>(dlsym(h, "_ZN4aidl7android6system9keystore222IKeystoreSecurityLevel10fromBinderERKN3ndk10SpAIBinderE"));
         }
@@ -295,7 +295,7 @@ jobs:
             if (!tried) {
         tried = true;
         loadA16BaseLibs();
-        void* h = dlopen("/a16_crypto/lib64/android.security.authorization-ndk.so", RTLD_NOW | RTLD_GLOBAL);
+        void* h = dlopen("/a16_crypto/dlopen_lib64/android.security.authorization-ndk.so", RTLD_NOW | RTLD_GLOBAL);
         if (!h) printf("a16AuthFromBinder dlerror=%s\n", dlerror());
         if (h) {
             fn = reinterpret_cast<AuthFromBinderFn>(dlsym(h, "_ZN4aidl7android8security13authorization22IKeystoreAuthorization10fromBinderERKN3ndk10SpAIBinderE"));
